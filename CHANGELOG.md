@@ -1,8 +1,8 @@
-## BioBlend v1.10.0 - unreleased
+## BioBlend v1.10.0 - 2026-12-03
 
 * Dropped support for Python 3.10. Added support for Python 3.15. Dropped
-  support for Galaxy releases 19.05, 19.09 and 20.01. Added support for  Galaxy
-  release 26.1 and 26.2.
+  support for Galaxy releases 19.05, 19.09 and 20.01. Added support for Galaxy
+  releases 26.1 and 26.2.
 
 * Added ``UnprivilegedToolsClient`` with ``create_user_tool()``,
   ``get_user_tools()``, ``show_user_tool()``, and ``delete_user_tool()``
@@ -36,7 +36,7 @@
   ``max_get_attempts`` to a value greater than 1.
 
 * Added dependency on ``urllib3`` >= 2.0, previously an indirect one through
-  ``requests``.
+  ``requests``. Increased minimum ``requests`` version to 2.34.0.
 
 * ``InvocationClient.get_invocation_report_pdf()`` and the BioBlend.objects
   ``Invocation.save_report_pdf()`` now request the PDF report through Galaxy's
@@ -52,6 +52,12 @@
   dataset from an object store via a presigned URL (reported by
   [Mohammad Adnan](https://github.com/mohammedix88)). This change does not
   cover TUS uploads.
+
+* Fixed ``InvocationClient.rerun_invocation()`` on Galaxy release 24.1 and
+  earlier, where input parameters could be assigned to the wrong workflow steps
+  (thanks to [Marius van den Beek](https://github.com/mvdbeek)).
+
+* Improvements to tests and type annotations.
 
 ## BioBlend v1.9.0 - 2026-04-14
 
