@@ -47,6 +47,12 @@
   parameter to both methods. Failures now raise a ``ConnectionError`` carrying
   the error message of the Galaxy server instead of a generic ``Exception``.
 
+* Fixed leaking of the Galaxy API key when a request is redirected to a
+  different host or downgraded from https to http, e.g. when downloading a
+  dataset from an object store via a presigned URL (reported by
+  [Mohammad Adnan](https://github.com/mohammedix88)). This change does not
+  cover TUS uploads.
+
 ## BioBlend v1.9.0 - 2026-04-14
 
 * Added ``create_credentials()``, ``get_credentials()``,

@@ -140,6 +140,28 @@ class _RateLimitRetry(Retry):
         return new_retry
 
 
+class _Session(requests.Session):
+    """
+    Session which does not leak the Galaxy API key when following redirects.
+
+    When following a redirect, the requests library removes the standard
+    ``Authorization`` header if the redirect goes to a different host or
+    downgrades from https to http, but it does not know that our custom
+    ``x-api-key`` header is a credential too.
+    A Galaxy server may legitimately redirect to a different host (e.g. when
+    downloading a dataset from an object store via a presigned URL), which would
+    otherwise receive the user's API key.
+    """
+
+    def rebuild_auth(self, prepared_request: requests.PreparedRequest, response: requests.Response) -> None:
+        headers = prepared_request.headers
+        assert response.request.url is not None
+        assert prepared_request.url is not None
+        if "x-api-key" in headers and self.should_strip_auth(response.request.url, prepared_request.url):
+            del headers["x-api-key"]
+        super().rebuild_auth(prepared_request, response)
+
+
 class GalaxyClient:
     def __init__(
         self,
@@ -169,7 +191,7 @@ class GalaxyClient:
         self._use_session = False
         # Persistent session, created on the first request made while
         # `use_session` is enabled.
-        self._session: requests.Session | None = None
+        self._session: _Session | None = None
         # Make sure the URL scheme is defined (otherwise requests will not work)
         if not url.lower().startswith("http"):
             found_scheme = None
@@ -214,7 +236,7 @@ class GalaxyClient:
         # Delay in seconds between subsequent retries.
         self._get_retry_delay = 10.0
 
-    def _new_session(self) -> requests.Session:
+    def _new_session(self) -> _Session:
         """
         Create a session which retries requests rejected with HTTP status 429.
 
@@ -248,13 +270,13 @@ class GalaxyClient:
             max_total_retry_delay=self._max_total_retry_delay,
         )
         adapter = HTTPAdapter(max_retries=retry, pool_maxsize=SESSION_POOL_MAXSIZE)
-        session = requests.Session()
+        session = _Session()
         session.mount("http://", adapter)
         session.mount("https://", adapter)
         return session
 
     @contextlib.contextmanager
-    def _session_ctx(self, retry: bool = True) -> Generator[requests.Session]:
+    def _session_ctx(self, retry: bool = True) -> Generator[_Session]:
         """
         Yield the session to use for a single request.
 
@@ -268,7 +290,7 @@ class GalaxyClient:
         truncated body and hang waiting on its own Content-Length.
         """
         if not retry:
-            with requests.Session() as session:
+            with _Session() as session:
                 yield session
         elif self._use_session:
             if self._session is None:
