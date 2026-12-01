@@ -2,6 +2,7 @@
 Contains possible interactions with the Galaxy workflow invocations
 """
 
+import json
 import logging
 from typing import (
     Any,
@@ -27,6 +28,20 @@ log = logging.getLogger(__name__)
 INVOCATION_SUCCESS_STATES = {"scheduled", "completed"}
 INVOCATION_TERMINAL_STATES = INVOCATION_SUCCESS_STATES | {"cancelled", "failed"}
 # Invocation non-terminal states are: "cancelling", "new", "ready"
+
+# Galaxy error code for requests which the server configuration does not allow
+CONFIG_DOES_NOT_ALLOW_ERR_CODE = 403004
+
+
+def _get_err_code(e: ConnectionError) -> int | None:
+    """
+    Return the Galaxy error code of a failed request, if the response body
+    contains one.
+    """
+    try:
+        return json.loads(e.body or "")["err_code"]
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 class InvocationClient(Client["GalaxyInstance"]):
@@ -442,22 +457,52 @@ class InvocationClient(Client["GalaxyInstance"]):
         url = self._make_url(invocation_id) + "/report"
         return self._get(url=url)
 
-    def get_invocation_report_pdf(self, invocation_id: str, file_path: str, chunk_size: int = CHUNK_SIZE) -> None:
+    def get_invocation_report_pdf(
+        self, invocation_id: str, file_path: str, chunk_size: int = CHUNK_SIZE, maxwait: float = 1200
+    ) -> None:
         """
         Get a PDF report for an invocation.
+
+        The PDF is rendered by a Galaxy task into the server's short term
+        storage and downloaded from there once ready. If the Galaxy server does
+        not offer this (i.e. it predates this API or has tasks disabled), the
+        PDF is requested directly instead.
 
         :type invocation_id: str
         :param invocation_id: Encoded workflow invocation ID
 
         :type file_path: str
         :param file_path: Path to save the report
+
+        :type chunk_size: int
+        :param chunk_size: Chunk size in bytes for reading remote data
+
+        :type maxwait: float
+        :param maxwait: Total time (in seconds) to wait for the PDF report to
+          become ready. After this time, a ``TimeoutException`` will be raised.
+          Ignored if the PDF is requested directly.
+
+        .. note::
+          A ``ConnectionError`` carrying the error message of the Galaxy server
+          is raised if the PDF cannot be generated, e.g. because the necessary
+          dependencies are not installed on the server or because rendering
+          took longer than the server allows.
         """
-        url = self._make_url(invocation_id) + "/report.pdf"
-        r = self.gi.make_get_request(url, stream=True)
-        if r.status_code != 200:
-            raise Exception(
-                "Failed to get the PDF report, the necessary dependencies may not be installed on the Galaxy server."
-            )
+        url = self._make_url(invocation_id)
+        try:
+            psd = self._post(url=f"{url}/report/prepare_pdf_download")
+        except ConnectionError as e:
+            err_code = _get_err_code(e)
+            # A Galaxy server without the above API replies with a 404 status
+            # code and no error code
+            no_prepare_api = e.status_code == 404 and err_code is None
+            tasks_disabled = err_code == CONFIG_DOES_NOT_ALLOW_ERR_CODE
+            if not (no_prepare_api or tasks_disabled):
+                raise
+            r = self._get(url=f"{url}/report.pdf", json=False, stream=True)
+        else:
+            storage_request_id = psd["storage_request_id"]
+            r = self._wait_for_short_term_storage(storage_request_id, maxwait=maxwait, json=False, stream=True)
         with open(file_path, "wb") as outf:
             outf.writelines(r.iter_content(chunk_size))
 

@@ -835,7 +835,7 @@ class Invocation(BoundWrapper):
         """
         return self.gi.gi.invocations.get_invocation_report(self.id)
 
-    def save_report_pdf(self, file_path: str, chunk_size: int = bioblend.CHUNK_SIZE) -> None:
+    def save_report_pdf(self, file_path: str, chunk_size: int = bioblend.CHUNK_SIZE, maxwait: float = 1200) -> None:
         """
         Download a PDF report for this invocation.
 
@@ -844,8 +844,13 @@ class Invocation(BoundWrapper):
 
         :type chunk_size: int
         :param chunk_size: chunk size in bytes for reading remote data
+
+        :type maxwait: float
+        :param maxwait: Total time (in seconds) to wait for the PDF report to
+          become ready. After this time, a ``TimeoutException`` will be raised.
+          Ignored if the PDF is requested directly.
         """
-        self.gi.gi.invocations.get_invocation_report_pdf(self.id, file_path, chunk_size)
+        self.gi.gi.invocations.get_invocation_report_pdf(self.id, file_path, chunk_size, maxwait=maxwait)
 
     def biocompute_object(self) -> dict[str, Any]:
         """
