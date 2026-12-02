@@ -400,6 +400,15 @@ class TestInvocation(GalaxyObjectsTestBase):
         report = inv.report()
         assert "paste_columns" in report["markdown"]
 
+    def test_save_report_pdf(self):
+        if not self.gi.gi.config.get_config().get("markdown_to_pdf_available"):
+            self.skipTest("The Galaxy server cannot convert Markdown to PDF")
+        inv = self._obj_invoke_workflow()
+        inv.wait()
+        with tempfile.NamedTemporaryFile(prefix="bioblend_test_") as f:
+            inv.save_report_pdf(f.name)
+            assert f.read(4) == b"%PDF"
+
     @test_util.skip_unless_galaxy("release_20.09")
     def test_biocompute_object(self):
         inv = self._obj_invoke_workflow()

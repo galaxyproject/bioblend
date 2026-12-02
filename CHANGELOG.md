@@ -38,6 +38,15 @@
 * Added dependency on ``urllib3`` >= 2.0, previously an indirect one through
   ``requests``.
 
+* ``InvocationClient.get_invocation_report_pdf()`` and the BioBlend.objects
+  ``Invocation.save_report_pdf()`` now request the PDF report through Galaxy's
+  short term storage, where it is rendered by a task, and fall back to the
+  direct download on Galaxy servers which do not offer this. Galaxy servers
+  with tasks enabled reject the direct download from
+  https://github.com/galaxyproject/galaxy/pull/25145 on. Added ``maxwait``
+  parameter to both methods. Failures now raise a ``ConnectionError`` carrying
+  the error message of the Galaxy server instead of a generic ``Exception``.
+
 ## BioBlend v1.9.0 - 2026-04-14
 
 * Added ``create_credentials()``, ``get_credentials()``,
