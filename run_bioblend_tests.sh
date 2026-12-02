@@ -115,6 +115,8 @@ sed -i.bak -e 's/pyparsing==3\.0\.[0-9]/pyparsing==3.1.1/' lib/galaxy/dependenci
 # For Galaxy releases 21.01 and 21.05, always install the pinned version of typing-extensions as it is a
 # dependency of cwltool, otherwise a newer version (incompatible with pydantic) will be installed.
 sed -i.bak -e 's/typing-extensions==3\.7\.4\.3; python_version .*$/typing-extensions==3.7.4.3/' $(realpath lib/galaxy/dependencies/pinned-requirements.txt)
+# Make Galaxy install weasyprint, needed to test PDF reports
+export GALAXY_DEPENDENCIES_INSTALL_WEASYPRINT=1
 # Start Galaxy and wait for successful server start
 export GALAXY_SKIP_CLIENT_BUILD=1
 if grep -q wait_arg_set run.sh ; then
