@@ -2,6 +2,8 @@
 Tests for the bioblend.galaxy.tools module.
 """
 
+import base64
+import hashlib
 import os
 from typing import Any
 
@@ -54,6 +56,34 @@ class TestGalaxyTools(GalaxyTestBase.GalaxyTestBase):
         assert len(tool_output["outputs"]) == 1
         expected_contents = ("\n".join("\t".join(_.split()) for _ in paste_text.splitlines()) + "\n").encode()
         self._wait_and_verify_dataset(tool_output["outputs"][0]["id"], expected_contents)
+
+    def test_upload_from_url(self):
+        history_id = self.gi.histories.create_history(name="Fetch API URL upload")["id"]
+        contents = b"one line of text\n"
+        url = "base64://" + base64.b64encode(contents).decode("ascii")
+        upload = self.gi.tools.upload_from_url(
+            url,
+            history_id,
+            file_name="fetch-example.txt",
+            file_type="txt",
+            dbkey="hg19",
+            hashes=[{"hash_function": "SHA-256", "hash_value": hashlib.sha256(contents).hexdigest()}],
+        )
+        dataset_id = upload["outputs"][0]["id"]
+        self._wait_and_verify_dataset(dataset_id, contents)
+        dataset = self.gi.datasets.show_dataset(dataset_id)
+        assert dataset["name"] == "fetch-example.txt"
+        assert dataset["file_ext"] == "txt"
+        assert dataset["genome_build"] == "hg19"
+
+    def test_upload_from_url_deferred(self):
+        history_id = self.gi.histories.create_history(name="Fetch API deferred URL upload")["id"]
+        contents = b"deferred content\n"
+        url = "base64://" + base64.b64encode(contents).decode("ascii")
+        upload = self.gi.tools.upload_from_url(url, history_id, file_type="txt", deferred=True)
+        self.gi.jobs.wait_for_job(upload["jobs"][0]["id"], maxwait=60)
+        dataset = self.gi.datasets.show_dataset(upload["outputs"][0]["id"])
+        assert dataset["state"] == "deferred"
 
     def test_upload_file(self):
         history = self.gi.histories.create_history(name="test_upload_file history")
