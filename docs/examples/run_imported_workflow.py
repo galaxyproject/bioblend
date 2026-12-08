@@ -91,3 +91,15 @@ for data1, data2 in dataset_ids:
     invocation = gi.workflows.invoke_workflow(
         workflow, inputs=datamap, history_id=outputhist, import_inputs_to_history=True
     )
+
+    # Uploaded library dataset IDs are input IDs, not workflow output IDs.
+    # The invocation ID identifies scheduling. The initial response may not
+    # include outputs, so wait for scheduling before inspecting it.
+    invocation_id = invocation["id"]
+    scheduled_invocation = gi.invocations.wait_for_invocation(invocation_id)
+    for name, output in scheduled_invocation.get("outputs", {}).items():
+        dataset_id = output["id"]
+        # A scheduled workflow can still have output datasets being populated.
+        gi.datasets.wait_for_dataset(dataset_id)
+        print(f"Workflow output {name}: {dataset_id}")
+    # Collection outputs are reported separately under "output_collections".
