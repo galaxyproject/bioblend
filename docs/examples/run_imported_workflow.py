@@ -97,7 +97,7 @@ for data1, data2 in dataset_ids:
     # include outputs, so wait for scheduling before inspecting it.
     invocation_id = invocation["id"]
     scheduled_invocation = gi.invocations.wait_for_invocation(invocation_id)
-    for name, output in scheduled_invocation.get("outputs", {}).items():
+    for name, output in (scheduled_invocation.get("outputs") or {}).items():
         dataset_id = output["id"]
         # A scheduled workflow can still have output datasets being populated.
         gi.datasets.wait_for_dataset(dataset_id)
