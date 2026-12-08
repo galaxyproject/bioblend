@@ -632,6 +632,46 @@ class ToolClient(Client["GalaxyInstance"]):
         payload["files_0|ftp_files"] = path
         return self._post(payload)
 
+    def upload_from_url(
+        self,
+        url: str,
+        history_id: str,
+        *,
+        file_type: str = "auto",
+        file_name: str | None = None,
+        dbkey: str = "?",
+        deferred: bool = False,
+        hashes: list[dict[str, str]] | None = None,
+    ) -> dict[str, Any]:
+        """Upload one URL to a history with the Galaxy Fetch API.
+
+        :param url: Source URL that Galaxy should fetch.
+        :param history_id: ID of the destination history.
+        :param file_type: Galaxy datatype, or "auto" for automatic detection.
+        :param file_name: Optional dataset name.
+        :param dbkey: Database key for the uploaded dataset.
+        :param deferred: Create a deferred dataset without downloading immediately.
+        :param hashes: Expected checksums, as dictionaries with ``hash_function``
+          and ``hash_value`` keys.
+        :return: Information about the created upload job.
+        """
+        element: dict[str, Any] = {
+            "src": "url",
+            "url": url,
+            "ext": file_type,
+            "dbkey": dbkey,
+            "deferred": deferred,
+        }
+        if file_name is not None:
+            element["name"] = file_name
+        if hashes is not None:
+            element["hashes"] = hashes
+        payload = {
+            "history_id": history_id,
+            "targets": [{"destination": {"type": "hdas"}, "elements": [element]}],
+        }
+        return self._post(payload, url=f"{self.gi.url}/tools/fetch")
+
     def paste_content(self, content: str, history_id: str, **kwargs: Any) -> dict[str, Any]:
         """
         Upload a string to a new dataset in the history specified by
@@ -639,7 +679,8 @@ class ToolClient(Client["GalaxyInstance"]):
 
         :type content: str
         :param content: content of the new dataset to upload or a list of URLs
-          (one per line) to upload
+          (one per line) to upload. For URL uploads with checksum verification or
+          deferred fetching, use :meth:`upload_from_url`.
 
         :type history_id: str
         :param history_id: id of the history where to upload the content
