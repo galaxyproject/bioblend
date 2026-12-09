@@ -1,3 +1,8 @@
+## BioBlend vNEXT - unreleased
+
+* Added the ``on_complete`` parameter to ``WorkflowClient.invoke_workflow()``
+  to pass actions Galaxy runs when the invocation completes.
+
 ## BioBlend v1.10.0 - 2026-12-03
 
 * Dropped support for Python 3.10. Added support for Python 3.15. Dropped
