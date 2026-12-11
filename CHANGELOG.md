@@ -1,3 +1,7 @@
+## Unreleased
+
+* Clarify how to read dataset outputs after invoking an imported Galaxy workflow.
+
 ## BioBlend v1.10.0 - 2026-12-03
 
 * Dropped support for Python 3.10. Added support for Python 3.15. Dropped
