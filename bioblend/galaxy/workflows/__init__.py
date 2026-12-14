@@ -327,6 +327,7 @@ class WorkflowClient(Client):
         preferred_object_store_id: str | None = None,
         preferred_intermediate_object_store_id: str | None = None,
         preferred_outputs_object_store_id: str | None = None,
+        on_complete: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """
         Invoke the workflow identified by ``workflow_id``. This will
@@ -432,6 +433,15 @@ class WorkflowClient(Client):
         :param preferred_outputs_object_store_id: The object store id where
           you want the priamry outputs of this workflow run to be stored.
           Cannot be set if ``preferred_object_store_id`` is set.
+
+        :type on_complete: list
+        :param on_complete: A list of single-key dicts naming actions Galaxy
+          runs once the invocation completes, each mapped to the action's
+          configuration, e.g. ``[{"send_notification": {}},
+          {"export_to_file_source": {"target_uri":
+          "gxfiles://my_storage/exports/", "format": "rocrate.zip"}}]``. The
+          available actions depend on the Galaxy server. This parameter works
+          only on Galaxy 26.0 or later; older releases ignore it.
 
         :rtype: dict
         :return: A dict containing the workflow invocation describing the
@@ -587,6 +597,8 @@ class WorkflowClient(Client):
             payload["parameters_normalized"] = parameters_normalized
         if resource_params:
             payload["resource_params"] = resource_params
+        if on_complete:
+            payload["on_complete"] = on_complete
 
         url = self._invocations_url(workflow_id)
         return self._post(payload, url=url)
