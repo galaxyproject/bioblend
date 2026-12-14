@@ -89,7 +89,7 @@ class ToolDependenciesClient(Client):
             "include_containers": str(include_containers),
             "index_by": index_by,
         }
-        if index:
+        if index is not None:
             params["index"] = str(index)
         if tool_ids:
             params["tool_ids"] = ",".join(tool_ids)

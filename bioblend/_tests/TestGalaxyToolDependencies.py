@@ -2,9 +2,37 @@
 Test functions in bioblend.galaxy.tool_dependencies
 """
 
+import pytest
+from pytest_httpserver import HTTPServer
+
+from bioblend.galaxy import GalaxyInstance
 from . import (
     GalaxyTestBase,
 )
+
+
+@pytest.mark.parametrize(
+    ("index", "expected_index"),
+    [
+        (0, "0"),
+        (1, "1"),
+        (None, None),
+    ],
+)
+def test_summarize_toolbox_index_param(
+    httpserver: HTTPServer,
+    index: int | None,
+    expected_index: str | None,
+) -> None:
+    httpserver.expect_request(
+        "/api/dependency_resolvers/toolbox",
+        method="GET",
+    ).respond_with_json([])
+
+    gi = GalaxyInstance(httpserver.url_for(""), key="fake-key")
+    assert gi.tool_dependencies.summarize_toolbox(index=index) == []
+    assert len(httpserver.log) == 1
+    assert httpserver.log[0][0].args.get("index") == expected_index
 
 
 class TestGalaxyToolDependencies(GalaxyTestBase.GalaxyTestBase):
