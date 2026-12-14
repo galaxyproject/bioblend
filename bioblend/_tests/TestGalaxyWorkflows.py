@@ -88,6 +88,24 @@ class TestGalaxyWorkflows(GalaxyTestBase.GalaxyTestBase):
             parameters_normalized=True,
         )
 
+    @test_util.skip_unless_galaxy("release_26.0")
+    def test_invoke_workflow_on_complete(self):
+        path = test_util.get_abspath(os.path.join("data", "paste_columns.ga"))
+        workflow_id = self.gi.workflows.import_workflow_from_local_path(path)["id"]
+        history_id = self.gi.histories.create_history(name="test_invoke_workflow_on_complete")["id"]
+        dataset = {"src": "hda", "id": self._test_dataset(history_id)}
+        on_complete: list[dict[str, Any]] = [{"send_notification": {}}]
+        invocation = self.gi.workflows.invoke_workflow(
+            workflow_id,
+            inputs={"Input 1": dataset, "Input 2": dataset},
+            history_id=history_id,
+            inputs_by="name",
+            on_complete=on_complete,
+        )
+        assert invocation["on_complete"] == on_complete
+        invocation = self.gi.workflows.show_invocation(workflow_id, invocation["id"])
+        assert invocation["on_complete"] == on_complete
+
     @test_util.skip_unless_tool("cat1")
     @test_util.skip_unless_tool("cat")
     def test_cancelling_workflow_scheduling(self):

@@ -1,7 +1,8 @@
-## BioBlend vNEXT - unreleased
+## BioBlend v
 
 * Added the ``on_complete`` parameter to ``WorkflowClient.invoke_workflow()``
-  to pass actions Galaxy runs when the invocation completes.
+  to pass actions Galaxy runs when the invocation completes (thanks to
+  [Marius van den Beek](https://github.com/mvdbeek)).
 
 ## BioBlend v1.10.0 - 2026-12-03
 

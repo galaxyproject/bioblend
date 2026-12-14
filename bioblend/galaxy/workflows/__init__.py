@@ -436,10 +436,12 @@ class WorkflowClient(Client):
 
         :type on_complete: list
         :param on_complete: A list of single-key dicts naming actions Galaxy
-          runs once the invocation completes, e.g. ``[{"send_notification":
-          {}}]`` or ``[{"github_dispatch": {"repository": "owner/repo",
-          "event_type": "done"}}]``. The available actions depend on the Galaxy
-          server.
+          runs once the invocation completes, each mapped to the action's
+          configuration, e.g. ``[{"send_notification": {}},
+          {"export_to_file_source": {"target_uri":
+          "gxfiles://my_storage/exports/", "format": "rocrate.zip"}}]``. The
+          available actions depend on the Galaxy server. This parameter works
+          only on Galaxy 26.0 or later; older releases ignore it.
 
         :rtype: dict
         :return: A dict containing the workflow invocation describing the
