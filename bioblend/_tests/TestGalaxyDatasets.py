@@ -1,7 +1,9 @@
 import shutil
 import tempfile
+from typing import Any
 
 import pytest
+from pytest_httpserver import HTTPServer
 
 from bioblend import (
     ConnectionError,
@@ -11,6 +13,27 @@ from . import (
     GalaxyTestBase,
     test_util,
 )
+
+
+@pytest.mark.parametrize(
+    ("param", "value"),
+    [
+        ("state", "ok"),
+        ("extension", "txt"),
+    ],
+)
+def test_get_datasets_filter_list_not_modified(httpserver: HTTPServer, param: str, value: str) -> None:
+    httpserver.expect_request("/api/datasets", method="GET").respond_with_json([])
+
+    gi = galaxy.GalaxyInstance(httpserver.url_for(""), key="fake-key")
+    filters: dict[str, Any] = {param: [value]}
+    for offset in (0, 500):
+        assert gi.datasets.get_datasets(offset=offset, **filters) == []
+    assert filters == {param: [value]}
+    assert len(httpserver.log) == 2
+    for request, _ in httpserver.log:
+        assert request.args.getlist("q") == [f"{param}-eq"]
+        assert request.args.getlist("qv") == [value]
 
 
 class TestGalaxyDatasets(GalaxyTestBase.GalaxyTestBase):
