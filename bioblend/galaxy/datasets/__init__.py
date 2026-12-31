@@ -333,7 +333,7 @@ class DatasetClient(Client["GalaxyInstance"]):
             return "eq", param
         if isinstance(param, list):
             if len(param) == 1:
-                return "eq", param.pop()
+                return "eq", param[0]
             return "in", ",".join(param)
         raise Exception("Filter param is not of type ``str`` or ``list``")
 
